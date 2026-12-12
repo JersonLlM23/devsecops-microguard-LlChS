@@ -1,0 +1,366 @@
+name: DevSecOps MicroGuard
+
+on:
+  pull_request:
+    branches:
+      - dev
+      - test
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devsecops-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # 1. Puerta de entrada obligatoria: valida el flujo de ramas.
+  validate-branch:
+    name: Validar flujo de ramas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar origen y destino del Pull Request
+        shell: bash
+        run: |
+          SOURCE="${{ github.head_ref }}"
+          TARGET="${{ github.base_ref }}"
+          echo "Origen : ${SOURCE}"
+          echo "Destino: ${TARGET}"
+
+          if [[ "$TARGET" == "dev" && "$SOURCE" == feature/* ]]; then
+            echo "Flujo valido: ${SOURCE} -> dev"
+          elif [[ "$TARGET" == "test" && "$SOURCE" == "dev" ]]; then
+            echo "Flujo valido: dev -> test"
+          elif [[ "$TARGET" == "main" && "$SOURCE" == "test" ]]; then
+            echo "Flujo valido: test -> main"
+          else
+            echo "::error::Flujo de ramas no permitido: ${SOURCE} -> ${TARGET}. Solo se permite feature/* -> dev, dev -> test y test -> main."
+            exit 1
+          fi
+
+  # 2. Analisis de seguridad incremental en cada PR (dev, test y main).
+  security-scan:
+    name: MicroGuard - Analisis de cambios
+    runs-on: ubuntu-latest
+    needs: validate-branch
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Obtener rama destino
+        shell: bash
+        run: |
+          git fetch origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+
+      - name: Detectar archivos modificados
+        shell: bash
+        run: |
+          git diff --name-only origin/${{ github.base_ref }}...HEAD > changed_files.txt
+          echo "Archivos modificados:"
+          cat changed_files.txt
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar MicroGuard
+        run: pip install -e .
+
+      - name: Ejecutar MicroGuard sobre los cambios
+        id: scan
+        shell: bash
+        run: |
+          set +e
+          microguard scan \
+            --files changed_files.txt \
+            --commit "${{ github.event.pull_request.head.sha }}" \
+            --branch-source "${{ github.head_ref }}" \
+            --branch-target "${{ github.base_ref }}" \
+            --pr-number "${{ github.event.pull_request.number }}" \
+            --repo-name "${{ github.repository }}" \
+            --output ./reports
+          SCAN_EXIT=$?
+          echo "scan_exit=${SCAN_EXIT}" >> "$GITHUB_OUTPUT"
+          echo "MicroGuard exit code: ${SCAN_EXIT}"
+          exit 0
+
+      - name: Notificar por Telegram (vulnerabilidades bloqueantes)
+        if: steps.scan.outputs.scan_exit == '1'
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python scripts/notify_telegram.py --report ./reports/analisis.json
+
+      - name: Subir reportes de seguridad
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: microguard-security-reports
+          path: |
+            ./reports/analisis.json
+            ./reports/analisis.html
+          if-no-files-found: warn
+
+      - name: Bloquear el PR segun el resultado
+        if: steps.scan.outputs.scan_exit != '0'
+        shell: bash
+        run: |
+          echo "::error::MicroGuard bloqueo el PR con exit code ${{ steps.scan.outputs.scan_exit }}."
+          exit ${{ steps.scan.outputs.scan_exit }}
+
+  # 3. Build y pruebas unitarias de todos los microservicios.
+  build-and-unit:
+    name: Build y unitarias (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    needs: validate-branch
+    if: github.base_ref == 'dev' || github.base_ref == 'test'
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - tests/fixtures/SecureShop-JLlM/api-gateway
+          - tests/fixtures/SecureShop-JLlM/ms-users
+          - tests/fixtures/SecureShop-JLlM/ms-products
+          - tests/fixtures/SecureShop-JLlM/ms-orders
+          - tests/fixtures/secure-chat-proyecto-DJF/ms-auth-nestjs
+          - tests/fixtures/secure-chat-proyecto-DJF/ms-stego-nestjs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: ${{ matrix.service }}/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: ${{ matrix.service }}
+        run: npm ci
+
+      - name: Compilar
+        working-directory: ${{ matrix.service }}
+        run: npm run build
+
+      - name: Ejecutar pruebas unitarias
+        working-directory: ${{ matrix.service }}
+        run: npm test -- --passWithNoTests
+
+  # 4a. Pruebas de integracion, funcionales, API y autenticacion: SecureShop.
+  integration-secureshop:
+    name: Integracion y API (SecureShop)
+    runs-on: ubuntu-latest
+    needs:
+      - validate-branch
+      - security-scan
+      - build-and-unit
+    if: github.base_ref == 'test'
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Preparar variables de entorno
+        working-directory: tests/fixtures/SecureShop-JLlM
+        run: cp .env.example .env
+
+      - name: Construir y levantar la plataforma
+        working-directory: tests/fixtures/SecureShop-JLlM
+        run: docker compose up --build -d
+
+      - name: Esperar a que el API Gateway responda
+        working-directory: tests/fixtures/SecureShop-JLlM
+        shell: bash
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/api/v1/health > /dev/null 2>&1; then
+              echo "API Gateway disponible."
+              exit 0
+            fi
+            echo "Esperando API Gateway... intento ${i}/60"
+            sleep 5
+          done
+          echo "::error::El API Gateway no respondio a tiempo."
+          docker compose ps
+          docker compose logs --tail=200
+          exit 1
+
+      - name: Ejecutar suite de integracion, API y autenticacion
+        working-directory: tests/fixtures/SecureShop-JLlM
+        shell: bash
+        run: |
+          chmod +x scripts/verify-secureshop.sh
+          ./scripts/verify-secureshop.sh http://localhost:3000/api/v1
+
+      - name: Bajar la plataforma
+        if: always()
+        working-directory: tests/fixtures/SecureShop-JLlM
+        run: docker compose down -v --remove-orphans
+
+  # 4b. Pruebas de integracion y autenticacion reales: Secure Chat.
+  integration-securechat:
+    name: Integracion y autenticacion (Secure Chat)
+    runs-on: ubuntu-latest
+    needs:
+      - validate-branch
+      - security-scan
+      - build-and-unit
+    if: github.base_ref == 'test'
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tests/fixtures/secure-chat-proyecto-DJF/ms-auth-nestjs/package-lock.json
+
+      - name: Levantar PostgreSQL para AUTH
+        shell: bash
+        run: |
+          docker run -d --name auth-db \
+            -e POSTGRES_DB=user_db \
+            -e POSTGRES_USER=user_app \
+            -e POSTGRES_PASSWORD='User_DB_2026_SecurePass!' \
+            -p 55432:5432 postgres:18-alpine
+          for i in $(seq 1 30); do
+            if docker exec auth-db pg_isready -U user_app -d user_db > /dev/null 2>&1; then
+              echo "PostgreSQL listo."
+              break
+            fi
+            echo "Esperando PostgreSQL... intento ${i}/30"
+            sleep 2
+          done
+          sleep 3
+
+      - name: Generar llaves RSA de AUTH
+        working-directory: tests/fixtures/secure-chat-proyecto-DJF/ms-auth-nestjs
+        shell: bash
+        run: |
+          mkdir -p keys
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out keys/private.pem
+          openssl rsa -pubout -in keys/private.pem -out keys/public.pem
+
+      - name: Configurar entorno de AUTH
+        working-directory: tests/fixtures/secure-chat-proyecto-DJF/ms-auth-nestjs
+        shell: bash
+        run: |
+          cat > .env <<'EOF'
+          NODE_ENV=test
+          PORT=3001
+          CORS_ORIGINS=http://localhost:3000
+          DB_HOST=127.0.0.1
+          DB_PORT=55432
+          DB_USERNAME=user_app
+          DB_PASSWORD=User_DB_2026_SecurePass!
+          DB_DATABASE=user_db
+          DB_SSL=false
+          SWAGGER_ENABLED=false
+          JWT_PRIVATE_KEY_PATH=keys/private.pem
+          JWT_PUBLIC_KEY_PATH=keys/public.pem
+          JWT_EXPIRES_IN_SECONDS=900
+          JWT_ISSUER=ms-auth
+          JWT_AUDIENCE=secure-chat-api
+          INTERNAL_API_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          RATE_LIMIT_TTL_MS=60000
+          RATE_LIMIT_MAX=100
+          RATE_LIMIT_BLOCK_MS=60000
+          EOF
+
+      - name: Instalar dependencias
+        working-directory: tests/fixtures/secure-chat-proyecto-DJF/ms-auth-nestjs
+        run: npm ci
+
+      - name: Aplicar migraciones y sembrar datos
+        working-directory: tests/fixtures/secure-chat-proyecto-DJF/ms-auth-nestjs
+        run: npm run db:setup
+
+      - name: Ejecutar pruebas de integracion y autenticacion
+        working-directory: tests/fixtures/secure-chat-proyecto-DJF/ms-auth-nestjs
+        run: npm run test:e2e
+
+      - name: Detener PostgreSQL
+        if: always()
+        shell: bash
+        run: docker rm -f auth-db || true
+
+  # 5. Verificacion final de seguridad en main (escaneo completo).
+  final-security-scan:
+    name: MicroGuard - Analisis final (main)
+    runs-on: ubuntu-latest
+    needs:
+      - validate-branch
+      - security-scan
+    if: github.base_ref == 'main'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar MicroGuard
+        run: pip install -e .
+
+      - name: Escaneo completo del repositorio
+        id: final_scan
+        shell: bash
+        run: |
+          set +e
+          microguard scan . \
+            --commit "${{ github.event.pull_request.head.sha }}" \
+            --branch-source "${{ github.head_ref }}" \
+            --branch-target "${{ github.base_ref }}" \
+            --pr-number "${{ github.event.pull_request.number }}" \
+            --repo-name "${{ github.repository }}" \
+            --output ./reports
+          SCAN_EXIT=$?
+          echo "scan_exit=${SCAN_EXIT}" >> "$GITHUB_OUTPUT"
+          echo "MicroGuard exit code: ${SCAN_EXIT}"
+          exit 0
+
+      - name: Notificar por Telegram (vulnerabilidades bloqueantes)
+        if: steps.final_scan.outputs.scan_exit == '1'
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python scripts/notify_telegram.py --report ./reports/analisis.json
+
+      - name: Subir reportes de seguridad final
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: microguard-final-reports
+          path: |
+            ./reports/analisis.json
+            ./reports/analisis.html
+          if-no-files-found: warn
+
+      - name: Bloquear el PR segun el resultado
+        if: steps.final_scan.outputs.scan_exit != '0'
+        shell: bash
+        run: |
+          echo "::error::MicroGuard bloqueo el PR con exit code ${{ steps.final_scan.outputs.scan_exit }}."
+          exit ${{ steps.final_scan.outputs.scan_exit }}

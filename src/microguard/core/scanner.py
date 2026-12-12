@@ -86,6 +86,61 @@ def _extract_code_blocks(content: str, language: str) -> List[tuple[int, str]]:
     return blocks
 
 
+def _is_ignored(fpath: Path, root_dir: Path) -> bool:
+    try:
+        rel = fpath.relative_to(root_dir)
+    except ValueError:
+        return False
+    return any(part in IGNORE_DIRS for part in rel.parts[:-1])
+
+
+def _is_test_file(fname: str) -> bool:
+    return any(fname.endswith(suffix) for suffix in (".spec.ts", ".test.ts", ".spec.js", ".test.js")) or "vitest.config" in fname
+
+
+def _service_for_file(root_dir: Path, services: Dict[str, Path], fpath: Path) -> str:
+    """Determina el microservicio de un archivo según su carpeta padre."""
+    resolved_root = root_dir.resolve()
+    resolved_file = fpath.resolve()
+    best_name = None
+    best_len = -1
+    for svc_name, svc_path in services.items():
+        try:
+            resolved_file.relative_to(svc_path.resolve())
+        except ValueError:
+            continue
+        depth = len(svc_path.resolve().parts)
+        if depth > best_len:
+            best_len = depth
+            best_name = svc_name
+    if best_name is not None:
+        return best_name
+    try:
+        rel = resolved_file.relative_to(resolved_root)
+    except ValueError:
+        return root_dir.name
+    if len(rel.parts) > 1 and rel.parts[0] in services:
+        return rel.parts[0]
+    return root_dir.name
+
+
+def _units_from_file(fpath: Path, rel_path: Path, svc_name: str) -> List[CodeUnit]:
+    lang = _detect_language(fpath)
+    if lang == "unknown":
+        return []
+    content = fpath.read_text(encoding="utf-8", errors="ignore")
+    units: List[CodeUnit] = []
+    for line_num, snippet in _extract_code_blocks(content, lang):
+        units.append(CodeUnit(
+            service_name=svc_name,
+            file_path=str(rel_path).replace("\\", "/"),
+            line_number=line_num,
+            language=lang,
+            snippet=snippet
+        ))
+    return units
+
+
 def scan_repository(root_dir: Path) -> tuple[List[str], int, List[CodeUnit]]:
     """Escanea el repositorio completo y retorna servicios, total de archivos y unidades extraídas."""
     services = discover_microservices(root_dir)
@@ -95,16 +150,16 @@ def scan_repository(root_dir: Path) -> tuple[List[str], int, List[CodeUnit]]:
     for current_root, dirs, files in os.walk(root_dir):
         dirs[:] = [d for d in dirs if d not in IGNORE_DIRS]
         for fname in files:
-            fpath = Path(current_root) / fname
-            if any(fname.endswith(suffix) for suffix in (".spec.ts", ".test.ts", ".spec.js", ".test.js")) or "vitest.config" in fname:
+            if _is_test_file(fname):
                 continue
+            fpath = Path(current_root) / fname
             lang = _detect_language(fpath)
             if lang == "unknown":
                 continue
 
             analyzed_files += 1
             rel_path = fpath.relative_to(root_dir)
-            svc_name = rel_path.parts[0] if len(rel_path.parts) > 1 and rel_path.parts[0] in services else root_dir.name
+            svc_name = _service_for_file(root_dir, services, fpath)
 
             try:
                 content = fpath.read_text(encoding="utf-8", errors="ignore")
@@ -121,3 +176,47 @@ def scan_repository(root_dir: Path) -> tuple[List[str], int, List[CodeUnit]]:
                 ))
 
     return sorted(services.keys()), analyzed_files, units
+
+
+def read_changed_paths(files_file: Path) -> List[str]:
+    """Lee rutas modificadas desde un archivo de texto (una por línea o separadas por comas)."""
+    if not files_file.exists() or not files_file.is_file():
+        raise FileNotFoundError(f"No existe el archivo de rutas modificadas: {files_file}")
+    raw = files_file.read_text(encoding="utf-8", errors="ignore")
+    normalized = raw.replace("\r", "\n").replace("\n", ",")
+    paths = []
+    for chunk in normalized.split(","):
+        candidate = chunk.strip().strip('"').strip("'")
+        if candidate:
+            paths.append(candidate)
+    return paths
+
+
+def scan_changed_files(root_dir: Path, changed_paths: List[str]) -> tuple[List[str], int, List[CodeUnit]]:
+    """Analiza únicamente los archivos indicados, detectando su microservicio por carpeta padre."""
+    services = discover_microservices(root_dir)
+    resolved_root = root_dir.resolve()
+    units: List[CodeUnit] = []
+    analyzed_files = 0
+    affected_services = set()
+
+    for raw_path in changed_paths:
+        candidate = Path(raw_path)
+        fpath = candidate if candidate.is_absolute() else (root_dir / raw_path)
+        fpath = fpath.resolve()
+        try:
+            rel_path = fpath.relative_to(resolved_root)
+        except ValueError:
+            continue
+        if not fpath.is_file() or _is_ignored(fpath, resolved_root) or _is_test_file(fpath.name):
+            continue
+        lang = _detect_language(fpath)
+        if lang == "unknown":
+            continue
+
+        analyzed_files += 1
+        svc_name = _service_for_file(root_dir, services, fpath)
+        affected_services.add(svc_name)
+        units.extend(_units_from_file(fpath, rel_path, svc_name))
+
+    return sorted(affected_services), analyzed_files, units

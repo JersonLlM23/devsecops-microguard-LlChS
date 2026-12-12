@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from datetime import datetime
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 import joblib
 from jinja2 import Template
 from src.microguard.core.scanner import CodeUnit
@@ -175,23 +175,43 @@ def export_reports(
     findings: List[Dict[str, Any]],
     standards: List[str],
     formats: List[str],
-    output_dir: Path
+    output_dir: Path,
+    context: Optional[Dict[str, Any]] = None
 ) -> List[Path]:
     output_dir.mkdir(parents=True, exist_ok=True)
     generated = []
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    context = context or {}
+
+    severity_summary = {"Crítica": 0, "Alta": 0, "Media": 0, "Baja": 0}
+    for finding in findings:
+        severity = finding.get("severity", "")
+        if severity in severity_summary:
+            severity_summary[severity] += 1
+    total_findings = len(findings)
+    status = "BLOCKED" if total_findings > 0 else "PASSED"
 
     report_payload = {
         "tool": "MicroGuard CLI v1.0",
+        "status": status,
+        "repository": context.get("repo_name") or project_name,
+        "commit": context.get("commit") or context.get("commit_sha"),
+        "pull_request": context.get("pr_number"),
+        "branch_source": context.get("branch_source"),
+        "branch_target": context.get("branch_target"),
         "project": project_name,
         "timestamp": timestamp,
         "standards_evaluated": standards,
         "non_evaluated_categories": NON_EVALUATED_CATEGORIES,
+        "severity_summary": severity_summary,
         "summary": {
             "microservices_count": len(services),
             "microservices": services,
             "files_analyzed": files_count,
-            "potential_findings": len(findings)
+            "potential_findings": total_findings,
+            "blocking_findings": total_findings,
+            "total_findings": total_findings,
+            "severity_summary": severity_summary
         },
         "findings": findings
     }
