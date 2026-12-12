@@ -148,7 +148,12 @@ jobs:
 
       - name: Instalar dependencias
         working-directory: ${{ matrix.service }}
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Compilar
         working-directory: ${{ matrix.service }}
@@ -227,8 +232,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: npm
-          cache-dependency-path: tests/fixtures/secure-chat-proyecto-DJF/ms-auth-nestjs/package-lock.json
 
       - name: Levantar PostgreSQL para AUTH
         shell: bash
