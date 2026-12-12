@@ -1,0 +1,146 @@
+{
+  "tool": "MicroGuard CLI v1.0",
+  "project": "productos-categorias-espam",
+  "timestamp": "2026-12-01 09:25:16",
+  "standards_evaluated": [
+    "owasp2025",
+    "api2023"
+  ],
+  "non_evaluated_categories": {
+    "owasp2025": {
+      "A03:2025": "No evaluada (requiere análisis SCA de dependencias en tiempo de construcción)",
+      "A06:2025": "No evaluada (requiere revisión arquitectónica de diseño)",
+      "A08:2025": "No evaluada (requiere verificación de firmas/integridad CI/CD)",
+      "A09:2025": "No evaluada (requiere auditoría dinámica de telemetría y SIEM)"
+    },
+    "api2023": {
+      "API3:2023": "No evaluada en el alcance actual del dataset",
+      "API4:2023": "No evaluada (requiere pruebas dinámicas de rate-limiting y carga)",
+      "API6:2023": "No evaluada (requiere modelado semántico de flujos de negocio)",
+      "API9:2023": "No evaluada (requiere contraste dinámico contra especificación OpenAPI)",
+      "API10:2023": "No evaluada (requiere monitoreo de integraciones externas)"
+    }
+  },
+  "summary": {
+    "microservices_count": 1,
+    "microservices": [
+      "productos-categorias-espam"
+    ],
+    "files_analyzed": 24,
+    "potential_findings": 7
+  },
+  "findings": [
+    {
+      "id": "HALLAZGO-001",
+      "service": "productos-categorias-espam",
+      "file": "src/app.controller.ts",
+      "line": 6,
+      "problem": "Missing Authentication for Critical Function",
+      "evidence": "constructor(private readonly appService: AppService) {}\n\n  @Get()\n  getHello(): string {\n    return this.appService.getHello();\n  }\n}",
+      "owasp_2025": "A07:2025",
+      "owasp_api_2023": "API2:2023",
+      "cwe_id": "CWE-306",
+      "confidence": 0.83,
+      "severity": "Crítica",
+      "severity_justification": "Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).",
+      "remediation": "Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.",
+      "status": "Requiere verificación"
+    },
+    {
+      "id": "HALLAZGO-002",
+      "service": "productos-categorias-espam",
+      "file": "src/app.service.ts",
+      "line": 1,
+      "problem": "Missing Authentication for Critical Function",
+      "evidence": "import { Injectable } from '@nestjs/common';\n\n@Injectable()\nexport class AppService {\n  getHello(): string {\n    return 'Hello World!';\n  }\n}",
+      "owasp_2025": "NONE",
+      "owasp_api_2023": "API2:2023",
+      "cwe_id": "CWE-306",
+      "confidence": 0.81,
+      "severity": "Crítica",
+      "severity_justification": "Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).",
+      "remediation": "Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.",
+      "status": "Requiere verificación"
+    },
+    {
+      "id": "HALLAZGO-003",
+      "service": "productos-categorias-espam",
+      "file": "src/auth/guards/roles.guard.ts",
+      "line": 1,
+      "problem": "Missing Authentication for Critical Function",
+      "evidence": "import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';\nimport { Reflector } from '@nestjs/core';\nimport { ROLES_KEY } from '../decorators/roles.decorator';\nimport { UserRole } from '../roles.enum';\n\n@Injectable()\nexport class RolesGuard implements CanActivate",
+      "owasp_2025": "NONE",
+      "owasp_api_2023": "API2:2023",
+      "cwe_id": "CWE-306",
+      "confidence": 0.84,
+      "severity": "Crítica",
+      "severity_justification": "Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).",
+      "remediation": "Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.",
+      "status": "Requiere verificación"
+    },
+    {
+      "id": "HALLAZGO-004",
+      "service": "productos-categorias-espam",
+      "file": "src/category/category.controller.ts",
+      "line": 25,
+      "problem": "Authorization Bypass Through User-Controlled Key (IDOR/BOLA)",
+      "evidence": "constructor(private readonly categoryService: CategoryService) {}\n\n  @Post()\n  @UseGuards(JwtAuthGuard, RolesGuard)\n  @Roles(UserRole.OPERADOR)\n  create(@Body() createCategoryDto: CreateCategoryDto) {\n    return this.categoryService.create(createCategoryDto);\n  }\n\n  @Get()\n  find",
+      "owasp_2025": "A01:2025",
+      "owasp_api_2023": "API1:2023",
+      "cwe_id": "CWE-639",
+      "confidence": 0.8,
+      "severity": "Alta",
+      "severity_justification": "Severidad Alta determinada por impacto técnico de CWE-639 (desacoplada de la confianza estadística).",
+      "remediation": "Validar explícitamente que el ID del recurso pertenezca al usuario autenticado (ej. req.user.sub o Principal) antes de devolver o modificar datos.",
+      "status": "Requiere verificación"
+    },
+    {
+      "id": "HALLAZGO-005",
+      "service": "productos-categorias-espam",
+      "file": "src/category/category.controller.ts",
+      "line": 37,
+      "problem": "Authorization Bypass Through User-Controlled Key (IDOR/BOLA)",
+      "evidence": "}\n\n  @Get(':id')\n  findOne(@Param('id') id: string) {\n    return this.categoryService.findOne(id);\n  }\n\n  @Put(':id')\n  @UseGuards(JwtAuthGuard, RolesGuard)\n  @Roles(UserRole.OPERADOR)\n  update(\n    @Param('id') id: string,\n    @Body() updateCategoryDto: UpdateCategoryDto,\n  ) {\n",
+      "owasp_2025": "A01:2025",
+      "owasp_api_2023": "API1:2023",
+      "cwe_id": "CWE-639",
+      "confidence": 0.8,
+      "severity": "Alta",
+      "severity_justification": "Severidad Alta determinada por impacto técnico de CWE-639 (desacoplada de la confianza estadística).",
+      "remediation": "Validar explícitamente que el ID del recurso pertenezca al usuario autenticado (ej. req.user.sub o Principal) antes de devolver o modificar datos.",
+      "status": "Requiere verificación"
+    },
+    {
+      "id": "HALLAZGO-006",
+      "service": "productos-categorias-espam",
+      "file": "src/category/category.service.ts",
+      "line": 16,
+      "problem": "Missing Authentication for Critical Function",
+      "evidence": "async create(createCategoryDto: CreateCategoryDto): Promise<Category> {\n\n    const name = createCategoryDto.name.trim().toLowerCase();\n    const exists = await this.categoryRepository.findOneBy({ name });\n    if (exists) {\n      throw new ConflictException('Category already exist",
+      "owasp_2025": "NONE",
+      "owasp_api_2023": "API2:2023",
+      "cwe_id": "CWE-306",
+      "confidence": 0.88,
+      "severity": "Crítica",
+      "severity_justification": "Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).",
+      "remediation": "Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.",
+      "status": "Requiere verificación"
+    },
+    {
+      "id": "HALLAZGO-007",
+      "service": "productos-categorias-espam",
+      "file": "src/common/filters/http-exception.filter.ts",
+      "line": 26,
+      "problem": "Missing Authentication for Critical Function",
+      "evidence": "typeof exceptionResponse === 'string'\n                    ? exceptionResponse\n                    : (exceptionResponse as any).message || exception.message;\n        } else if (exception instanceof QueryFailedError) {\n            const pgError = exception as any;\n            switc",
+      "owasp_2025": "NONE",
+      "owasp_api_2023": "API2:2023",
+      "cwe_id": "CWE-306",
+      "confidence": 0.8,
+      "severity": "Crítica",
+      "severity_justification": "Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).",
+      "remediation": "Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.",
+      "status": "Requiere verificación"
+    }
+  ]
+}

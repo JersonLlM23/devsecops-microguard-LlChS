@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Reporte de Seguridad MicroGuard - productos-categorias-espam</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; margin: 24px; background: #f4f6f9; color: #1f2937; }
+  .header { background: #1e293b; color: #fff; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+  .cards { display: flex; gap: 16px; margin-bottom: 20px; }
+  .card { background: #fff; padding: 16px; border-radius: 8px; flex: 1; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .card h3 { margin: 0; font-size: 13px; color: #64748b; text-transform: uppercase; }
+  .card p { margin: 8px 0 0; font-size: 26px; font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 13px; vertical-align: top; }
+  th { background: #334155; color: #fff; }
+  .badge { padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 11px; color: #fff; }
+  .Crítica { background: #dc2626; } .Alta { background: #ea580c; } .Media { background: #d97706; } .Baja { background: #2563eb; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 8px; border-radius: 4px; overflow-x: auto; font-size: 11px; max-width: 360px; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>MICROGUARD SECURITY SCAN</h1>
+    <p>Proyecto: <strong>productos-categorias-espam</strong> | Fecha: 2026-12-01 09:25:16 | Estándares: owasp2025, api2023</p>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Microservicios</h3><p>1</p></div>
+    <div class="card"><h3>Archivos Analizados</h3><p>24</p></div>
+    <div class="card"><h3>Hallazgos Potenciales</h3><p>7</p></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>Servicio / Archivo</th><th>Estándares OWASP / CWE</th><th>Problema y Evidencia</th><th>Confianza / Severidad</th><th>Recomendación</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      <tr>
+        <td><strong>HALLAZGO-001</strong><br><small>Requiere verificación</small></td>
+        <td><strong>productos-categorias-espam</strong><br>src/app.controller.ts<br>Línea: 6</td>
+        <td>
+          <div><strong>Web:</strong> A07:2025</div>
+          <div><strong>API:</strong> API2:2023</div>
+          <div><strong>CWE:</strong> CWE-306</div>
+        </td>
+        <td><strong>Missing Authentication for Critical Function</strong><pre>constructor(private readonly appService: AppService) {}
+
+  @Get()
+  getHello(): string {
+    return this.appService.getHello();
+  }
+}</pre></td>
+        <td>Confianza ML: <strong>0.83</strong><br><br><span class="badge Crítica">Crítica</span><br><small>Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).</small></td>
+        <td>Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.</td>
+      </tr>
+      
+      <tr>
+        <td><strong>HALLAZGO-002</strong><br><small>Requiere verificación</small></td>
+        <td><strong>productos-categorias-espam</strong><br>src/app.service.ts<br>Línea: 1</td>
+        <td>
+          
+          <div><strong>API:</strong> API2:2023</div>
+          <div><strong>CWE:</strong> CWE-306</div>
+        </td>
+        <td><strong>Missing Authentication for Critical Function</strong><pre>import { Injectable } from '@nestjs/common';
+
+@Injectable()
+export class AppService {
+  getHello(): string {
+    return 'Hello World!';
+  }
+}</pre></td>
+        <td>Confianza ML: <strong>0.81</strong><br><br><span class="badge Crítica">Crítica</span><br><small>Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).</small></td>
+        <td>Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.</td>
+      </tr>
+      
+      <tr>
+        <td><strong>HALLAZGO-003</strong><br><small>Requiere verificación</small></td>
+        <td><strong>productos-categorias-espam</strong><br>src/auth/guards/roles.guard.ts<br>Línea: 1</td>
+        <td>
+          
+          <div><strong>API:</strong> API2:2023</div>
+          <div><strong>CWE:</strong> CWE-306</div>
+        </td>
+        <td><strong>Missing Authentication for Critical Function</strong><pre>import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ROLES_KEY } from '../decorators/roles.decorator';
+import { UserRole } from '../roles.enum';
+
+@Injectable()
+export class RolesGuard implements CanActivate</pre></td>
+        <td>Confianza ML: <strong>0.84</strong><br><br><span class="badge Crítica">Crítica</span><br><small>Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).</small></td>
+        <td>Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.</td>
+      </tr>
+      
+      <tr>
+        <td><strong>HALLAZGO-004</strong><br><small>Requiere verificación</small></td>
+        <td><strong>productos-categorias-espam</strong><br>src/category/category.controller.ts<br>Línea: 25</td>
+        <td>
+          <div><strong>Web:</strong> A01:2025</div>
+          <div><strong>API:</strong> API1:2023</div>
+          <div><strong>CWE:</strong> CWE-639</div>
+        </td>
+        <td><strong>Authorization Bypass Through User-Controlled Key (IDOR/BOLA)</strong><pre>constructor(private readonly categoryService: CategoryService) {}
+
+  @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.OPERADOR)
+  create(@Body() createCategoryDto: CreateCategoryDto) {
+    return this.categoryService.create(createCategoryDto);
+  }
+
+  @Get()
+  find</pre></td>
+        <td>Confianza ML: <strong>0.8</strong><br><br><span class="badge Alta">Alta</span><br><small>Severidad Alta determinada por impacto técnico de CWE-639 (desacoplada de la confianza estadística).</small></td>
+        <td>Validar explícitamente que el ID del recurso pertenezca al usuario autenticado (ej. req.user.sub o Principal) antes de devolver o modificar datos.</td>
+      </tr>
+      
+      <tr>
+        <td><strong>HALLAZGO-005</strong><br><small>Requiere verificación</small></td>
+        <td><strong>productos-categorias-espam</strong><br>src/category/category.controller.ts<br>Línea: 37</td>
+        <td>
+          <div><strong>Web:</strong> A01:2025</div>
+          <div><strong>API:</strong> API1:2023</div>
+          <div><strong>CWE:</strong> CWE-639</div>
+        </td>
+        <td><strong>Authorization Bypass Through User-Controlled Key (IDOR/BOLA)</strong><pre>}
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.categoryService.findOne(id);
+  }
+
+  @Put(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.OPERADOR)
+  update(
+    @Param('id') id: string,
+    @Body() updateCategoryDto: UpdateCategoryDto,
+  ) {
+</pre></td>
+        <td>Confianza ML: <strong>0.8</strong><br><br><span class="badge Alta">Alta</span><br><small>Severidad Alta determinada por impacto técnico de CWE-639 (desacoplada de la confianza estadística).</small></td>
+        <td>Validar explícitamente que el ID del recurso pertenezca al usuario autenticado (ej. req.user.sub o Principal) antes de devolver o modificar datos.</td>
+      </tr>
+      
+      <tr>
+        <td><strong>HALLAZGO-006</strong><br><small>Requiere verificación</small></td>
+        <td><strong>productos-categorias-espam</strong><br>src/category/category.service.ts<br>Línea: 16</td>
+        <td>
+          
+          <div><strong>API:</strong> API2:2023</div>
+          <div><strong>CWE:</strong> CWE-306</div>
+        </td>
+        <td><strong>Missing Authentication for Critical Function</strong><pre>async create(createCategoryDto: CreateCategoryDto): Promise<Category> {
+
+    const name = createCategoryDto.name.trim().toLowerCase();
+    const exists = await this.categoryRepository.findOneBy({ name });
+    if (exists) {
+      throw new ConflictException('Category already exist</pre></td>
+        <td>Confianza ML: <strong>0.88</strong><br><br><span class="badge Crítica">Crítica</span><br><small>Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).</small></td>
+        <td>Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.</td>
+      </tr>
+      
+      <tr>
+        <td><strong>HALLAZGO-007</strong><br><small>Requiere verificación</small></td>
+        <td><strong>productos-categorias-espam</strong><br>src/common/filters/http-exception.filter.ts<br>Línea: 26</td>
+        <td>
+          
+          <div><strong>API:</strong> API2:2023</div>
+          <div><strong>CWE:</strong> CWE-306</div>
+        </td>
+        <td><strong>Missing Authentication for Critical Function</strong><pre>typeof exceptionResponse === 'string'
+                    ? exceptionResponse
+                    : (exceptionResponse as any).message || exception.message;
+        } else if (exception instanceof QueryFailedError) {
+            const pgError = exception as any;
+            switc</pre></td>
+        <td>Confianza ML: <strong>0.8</strong><br><br><span class="badge Crítica">Crítica</span><br><small>Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).</small></td>
+        <td>Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.</td>
+      </tr>
+      
+    </tbody>
+  </table>
+</body>
+</html>
