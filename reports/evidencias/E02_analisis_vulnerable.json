@@ -1,0 +1,70 @@
+{
+  "tool": "MicroGuard CLI v1.0",
+  "status": "BLOCKED",
+  "repository": "JersonLlM23/devsecops-microguard-LlChS",
+  "commit": "67480708c00a14a2494a4b16f7f3c6d737cae924",
+  "pull_request": "13",
+  "branch_source": "feature/e02-vuln-bloqueante",
+  "branch_target": "dev",
+  "project": "devsecops-microguard-LlChS",
+  "timestamp": "2026-12-13 04:14:31",
+  "standards_evaluated": [
+    "owasp2025",
+    "api2023"
+  ],
+  "non_evaluated_categories": {
+    "owasp2025": {
+      "A03:2025": "No evaluada (requiere análisis SCA de dependencias en tiempo de construcción)",
+      "A06:2025": "No evaluada (requiere revisión arquitectónica de diseño)",
+      "A08:2025": "No evaluada (requiere verificación de firmas/integridad CI/CD)",
+      "A09:2025": "No evaluada (requiere auditoría dinámica de telemetría y SIEM)"
+    },
+    "api2023": {
+      "API3:2023": "No evaluada en el alcance actual del dataset",
+      "API4:2023": "No evaluada (requiere pruebas dinámicas de rate-limiting y carga)",
+      "API6:2023": "No evaluada (requiere modelado semántico de flujos de negocio)",
+      "API9:2023": "No evaluada (requiere contraste dinámico contra especificación OpenAPI)",
+      "API10:2023": "No evaluada (requiere monitoreo de integraciones externas)"
+    }
+  },
+  "severity_summary": {
+    "Crítica": 1,
+    "Alta": 0,
+    "Media": 0,
+    "Baja": 0
+  },
+  "summary": {
+    "microservices_count": 1,
+    "microservices": [
+      "ms-users"
+    ],
+    "files_analyzed": 1,
+    "potential_findings": 1,
+    "blocking_findings": 1,
+    "total_findings": 1,
+    "severity_summary": {
+      "Crítica": 1,
+      "Alta": 0,
+      "Media": 0,
+      "Baja": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "HALLAZGO-001",
+      "service": "ms-users",
+      "file": "tests/fixtures/SecureShop-JLlM/ms-users/src/app.service.ts",
+      "line": 1,
+      "problem": "SQL Injection",
+      "evidence": "import { Injectable } from '@nestjs/common';\n\n@Injectable()\nexport class AppService {\n  getHello(): string {\n    return 'Hello World!';\n  }\n}\n\n// Validacion escenario E01: flujo limpio feature -> dev\n\nimport { exec } from 'child_process';\nexport async function unsafeQuery(db: any",
+      "owasp_2025": "A05:2025",
+      "owasp_api_2023": "NONE",
+      "cwe_id": "CWE-89",
+      "confidence": 0.83,
+      "severity": "Crítica",
+      "severity_justification": "Severidad Crítica determinada por impacto técnico de CWE-89 (desacoplada de la confianza estadística).",
+      "remediation": "Utilizar consultas parametrizadas, PreparedStatements o métodos seguros del ORM en lugar de concatenar entradas del usuario en cadenas SQL.",
+      "status": "Requiere verificación"
+    }
+  ]
+}
