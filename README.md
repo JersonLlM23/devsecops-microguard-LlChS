@@ -298,3 +298,5 @@ Evidencias: [`docs/evidencias/`](docs/evidencias/) · [`reports/evidencias/`](re
 |  **E12**  | Fallo en el envío de una notificación mediante Telegram.                  | Error registrado sin modificar el bloqueo del merge. | **Pendiente de captura** | [docs](docs/evidencias/) · [reports](reports/evidencias/) |
 
 > **Completados:** E01, E05, E06, E07 y E10. **Pendientes de captura:** E02, E03, E04, E08, E09, E11 y E12.
+
+<!-- E10: verificacion de remediacion en pipeline -->
