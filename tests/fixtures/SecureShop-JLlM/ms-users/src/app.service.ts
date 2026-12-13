@@ -6,3 +6,5 @@ export class AppService {
     return 'Hello World!';
   }
 }
+
+// Validacion escenario E01: flujo limpio feature -> dev
