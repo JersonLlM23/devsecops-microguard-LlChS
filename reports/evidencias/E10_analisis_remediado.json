@@ -1,0 +1,51 @@
+{
+  "tool": "MicroGuard CLI v1.0",
+  "status": "PASSED",
+  "repository": "JersonLlM23/devsecops-microguard-LlChS",
+  "commit": "12fbb332e53c28a73e58c1ffa8169110117b16b4",
+  "pull_request": "13",
+  "branch_source": "feature/e02-vuln-bloqueante",
+  "branch_target": "dev",
+  "project": "devsecops-microguard-LlChS",
+  "timestamp": "2026-12-13 05:00:57",
+  "standards_evaluated": [
+    "owasp2025",
+    "api2023"
+  ],
+  "non_evaluated_categories": {
+    "owasp2025": {
+      "A03:2025": "No evaluada (requiere análisis SCA de dependencias en tiempo de construcción)",
+      "A06:2025": "No evaluada (requiere revisión arquitectónica de diseño)",
+      "A08:2025": "No evaluada (requiere verificación de firmas/integridad CI/CD)",
+      "A09:2025": "No evaluada (requiere auditoría dinámica de telemetría y SIEM)"
+    },
+    "api2023": {
+      "API3:2023": "No evaluada en el alcance actual del dataset",
+      "API4:2023": "No evaluada (requiere pruebas dinámicas de rate-limiting y carga)",
+      "API6:2023": "No evaluada (requiere modelado semántico de flujos de negocio)",
+      "API9:2023": "No evaluada (requiere contraste dinámico contra especificación OpenAPI)",
+      "API10:2023": "No evaluada (requiere monitoreo de integraciones externas)"
+    }
+  },
+  "severity_summary": {
+    "Crítica": 0,
+    "Alta": 0,
+    "Media": 0,
+    "Baja": 0
+  },
+  "summary": {
+    "microservices_count": 0,
+    "microservices": [],
+    "files_analyzed": 0,
+    "potential_findings": 0,
+    "blocking_findings": 0,
+    "total_findings": 0,
+    "severity_summary": {
+      "Crítica": 0,
+      "Alta": 0,
+      "Media": 0,
+      "Baja": 0
+    }
+  },
+  "findings": []
+}
