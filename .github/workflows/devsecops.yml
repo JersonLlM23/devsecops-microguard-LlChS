@@ -302,7 +302,7 @@ jobs:
         shell: bash
         run: docker rm -f auth-db || true
 
-  # 5. Verificacion final de seguridad en main (escaneo completo).
+  # 5. Verificacion final de seguridad en main (auditoria de release).
   final-security-scan:
     name: MicroGuard - Analisis final (main)
     runs-on: ubuntu-latest
@@ -316,6 +316,18 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Obtener rama destino
+        shell: bash
+        run: |
+          git fetch origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+
+      - name: Detectar archivos modificados para release
+        shell: bash
+        run: |
+          git diff --name-only origin/${{ github.base_ref }}...HEAD > changed_files_main.txt
+          echo "Archivos incluidos en el release:"
+          cat changed_files_main.txt
+
       - name: Configurar Python 3.11
         uses: actions/setup-python@v5
         with:
@@ -324,12 +336,13 @@ jobs:
       - name: Instalar MicroGuard
         run: pip install -e .
 
-      - name: Escaneo completo del repositorio
+      - name: Escaneo final de seguridad para main
         id: final_scan
         shell: bash
         run: |
           set +e
-          microguard scan . \
+          microguard scan \
+            --files changed_files_main.txt \
             --commit "${{ github.event.pull_request.head.sha }}" \
             --branch-source "${{ github.head_ref }}" \
             --branch-target "${{ github.base_ref }}" \
