@@ -92,8 +92,8 @@ jobs:
           echo "MicroGuard exit code: ${SCAN_EXIT}"
           exit 0
 
-      - name: Notificar por Telegram (vulnerabilidades bloqueantes)
-        if: steps.scan.outputs.scan_exit == '1'
+      - name: Notificar por Telegram (bloqueo o fallo)
+        if: steps.scan.outputs.scan_exit != '0'
         continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -341,8 +341,8 @@ jobs:
           echo "MicroGuard exit code: ${SCAN_EXIT}"
           exit 0
 
-      - name: Notificar por Telegram (vulnerabilidades bloqueantes)
-        if: steps.final_scan.outputs.scan_exit == '1'
+      - name: Notificar por Telegram (bloqueo o fallo)
+        if: steps.final_scan.outputs.scan_exit != '0'
         continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
