@@ -6,7 +6,7 @@ from typing import List, Dict
 
 SERVICE_MARKERS = {"package.json", "pom.xml", "build.gradle", "requirements.txt", "Dockerfile"}
 SUPPORTED_EXTENSIONS = {".ts", ".js", ".java", ".yml", ".yaml"}
-IGNORE_DIRS = {".git", "node_modules", ".venv", "venv", "target", "dist", "build", "__pycache__", ".idea", ".vscode", "postman", "test", "tests", "__tests__", "e2e", "coverage"}
+IGNORE_DIRS = {".git", "node_modules", ".venv", "venv", "target", "dist", "build", "__pycache__", ".idea", ".vscode", "postman", "test", "__tests__", "e2e", "coverage"}
 
 
 @dataclass
@@ -26,9 +26,14 @@ def discover_microservices(root_dir: Path) -> Dict[str, Path]:
         current_path = Path(current_root)
         if any(marker in files for marker in SERVICE_MARKERS):
             rel = current_path.relative_to(root_dir)
-            svc_name = root_dir.name if str(rel) == "." else rel.parts[0]
+            if str(rel) == ".":
+                svc_name = root_dir.name
+                svc_path = root_dir
+            else:
+                svc_name = current_path.name
+                svc_path = current_path
             if svc_name not in services:
-                services[svc_name] = root_dir / svc_name if str(rel) != "." else root_dir
+                services[svc_name] = svc_path
     if not services:
         services[root_dir.name] = root_dir
     return services
