@@ -10,6 +10,10 @@ Variables de entorno requeridas:
 
 El script nunca altera el resultado del control de seguridad: ante cualquier
 error imprime el diagnóstico en consola y finaliza siempre con sys.exit(0).
+Si el reporte no existe, está vacío o no contiene datos utilizables (por
+ejemplo, cuando MicroGuard retorna código 2 por error del modelo), envía una
+alerta de fallo preventivo indicando el error en la ejecución del modelo de
+minería de datos.
 """
 
 import json
@@ -108,6 +112,45 @@ def _build_message(report, run_url):
     return "\n".join(lines)
 
 
+def _build_failure_message(detail, run_url):
+    repository = os.environ.get("GITHUB_REPOSITORY") or "No disponible"
+    actor = os.environ.get("GITHUB_ACTOR") or "No disponible"
+    pr_number = os.environ.get("PR_NUMBER") or "No disponible"
+    commit = os.environ.get("GITHUB_SHA") or "No disponible"
+
+    lines = []
+    lines.append("<b>ALERTA DE SEGURIDAD: ERROR EN EL ANÁLISIS</b>")
+    lines.append("")
+    lines.append(f"<b>Repositorio:</b> {_escape(repository)}")
+    lines.append(f"<b>Desarrollador:</b> {_escape(actor)}")
+    lines.append(f"<b>Pull Request:</b> #{_escape(pr_number)}")
+    lines.append(f"<b>Commit:</b> {_escape(commit)}")
+    lines.append(f"<b>Integración:</b> {_escape('Rama origen')} → {_escape('Rama destino')}")
+    lines.append("")
+    lines.append("<b>Estado:</b> Integración bloqueada por fallo preventivo")
+    lines.append(
+        "<b>Motivo:</b> Error en la ejecución del modelo de minería de datos. "
+        "No fue posible generar el reporte de seguridad."
+    )
+    lines.append(f"<b>Detalle:</b> {_escape(detail)}")
+    if run_url:
+        lines.append(f'<a href="{_escape(run_url)}">Consultar ejecución en GitHub Actions</a>')
+
+    return "\n".join(lines)
+
+
+def _notify_failure(token, chat_id, run_url, detail):
+    message = _build_failure_message(detail, run_url)
+    try:
+        status, body = _send_message(token, chat_id, message)
+        if status == 200:
+            print("Alerta de fallo preventivo enviada a Telegram correctamente.")
+        else:
+            print(f"Error HTTP {status} al enviar alerta a Telegram: {body}")
+    except Exception as exc:  # noqa: BLE001 - se registra sin afectar el pipeline
+        print(f"Error de conexión o HTTP al enviar alerta a Telegram: {exc}")
+
+
 def _send_message(token, chat_id, text):
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     payload = {
@@ -144,9 +187,43 @@ def main():
 
         try:
             with open(report_path, "r", encoding="utf-8") as handle:
-                report = json.load(handle)
-        except (OSError, ValueError) as exc:
-            print(f"Error: no se pudo leer el reporte '{report_path}': {exc}")
+                content = handle.read().strip()
+        except OSError as exc:
+            _notify_failure(
+                token,
+                chat_id,
+                run_url,
+                f"No se pudo leer el reporte '{report_path}': {exc}",
+            )
+            return
+
+        if not content:
+            _notify_failure(
+                token,
+                chat_id,
+                run_url,
+                f"El reporte '{report_path}' está vacío; el modelo de minería de datos no generó resultados.",
+            )
+            return
+
+        try:
+            report = json.loads(content)
+        except ValueError as exc:
+            _notify_failure(
+                token,
+                chat_id,
+                run_url,
+                f"El reporte '{report_path}' no contiene JSON válido: {exc}",
+            )
+            return
+
+        if not isinstance(report, dict) or not report:
+            _notify_failure(
+                token,
+                chat_id,
+                run_url,
+                f"El reporte '{report_path}' no contiene datos de análisis utilizables.",
+            )
             return
 
         message = _build_message(report, run_url)
