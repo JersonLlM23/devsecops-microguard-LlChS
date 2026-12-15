@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Reporte de Seguridad MicroGuard - ms-orders</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; margin: 24px; background: #f4f6f9; color: #1f2937; }
+  .header { background: #1e293b; color: #fff; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+  .cards { display: flex; gap: 16px; margin-bottom: 20px; }
+  .card { background: #fff; padding: 16px; border-radius: 8px; flex: 1; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .card h3 { margin: 0; font-size: 13px; color: #64748b; text-transform: uppercase; }
+  .card p { margin: 8px 0 0; font-size: 26px; font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 13px; vertical-align: top; }
+  th { background: #334155; color: #fff; }
+  .badge { padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 11px; color: #fff; }
+  .Crítica { background: #dc2626; } .Alta { background: #ea580c; } .Media { background: #d97706; } .Baja { background: #2563eb; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 8px; border-radius: 4px; overflow-x: auto; font-size: 11px; max-width: 360px; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>MICROGUARD SECURITY SCAN</h1>
+    <p>Proyecto: <strong>ms-orders</strong> | Fecha: 2026-12-15 07:23:35 | Estándares: owasp2025, api2023</p>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Microservicios</h3><p>1</p></div>
+    <div class="card"><h3>Archivos Analizados</h3><p>28</p></div>
+    <div class="card"><h3>Hallazgos Potenciales</h3><p>3</p></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>Servicio / Archivo</th><th>Estándares OWASP / CWE</th><th>Problema y Evidencia</th><th>Confianza / Severidad</th><th>Recomendación</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+      <tr>
+        <td><strong>HALLAZGO-001</strong><br><small>Requiere verificación</small></td>
+        <td><strong>ms-orders</strong><br>src/app.controller.ts<br>Línea: 8</td>
+        <td>
+          <div><strong>Web:</strong> A07:2025</div>
+          <div><strong>API:</strong> API2:2023</div>
+          <div><strong>CWE:</strong> CWE-306</div>
+        </td>
+        <td><strong>Missing Authentication for Critical Function</strong><pre>@Public()
+  @Get('health')
+  async health() {
+    try {
+      await this.dataSource.query('SELECT 1');
+    } catch {
+      throw new ServiceUnavailableException(
+        'Base de datos de pedidos no disponible',
+      );
+    }
+
+    return {
+      status: 'ok',
+      service: 'ord</pre></td>
+        <td>Confianza ML: <strong>0.82</strong><br><br><span class="badge Crítica">Crítica</span><br><small>Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).</small></td>
+        <td>Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.</td>
+      </tr>
+      
+      <tr>
+        <td><strong>HALLAZGO-002</strong><br><small>Requiere verificación</small></td>
+        <td><strong>ms-orders</strong><br>src/app.controller.ts<br>Línea: 9</td>
+        <td>
+          <div><strong>Web:</strong> A07:2025</div>
+          <div><strong>API:</strong> API2:2023</div>
+          <div><strong>CWE:</strong> CWE-306</div>
+        </td>
+        <td><strong>Missing Authentication for Critical Function</strong><pre>@Public()
+  @Get('health')
+  async health() {
+    try {
+      await this.dataSource.query('SELECT 1');
+    } catch {
+      throw new ServiceUnavailableException(
+        'Base de datos de pedidos no disponible',
+      );
+    }
+
+    return {
+      status: 'ok',
+      service: 'ord</pre></td>
+        <td>Confianza ML: <strong>0.82</strong><br><br><span class="badge Crítica">Crítica</span><br><small>Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).</small></td>
+        <td>Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.</td>
+      </tr>
+      
+      <tr>
+        <td><strong>HALLAZGO-003</strong><br><small>Requiere verificación</small></td>
+        <td><strong>ms-orders</strong><br>src/auth/guards/jwt-auth.guard.ts<br>Línea: 1</td>
+        <td>
+          
+          <div><strong>API:</strong> API2:2023</div>
+          <div><strong>CWE:</strong> CWE-306</div>
+        </td>
+        <td><strong>Missing Authentication for Critical Function</strong><pre>import { ExecutionContext, Injectable } from '@nestjs/common';
+
+import { Reflector } from '@nestjs/core';
+import { AuthGuard } from '@nestjs/passport';
+import { IS_PUBLIC_KEY } from '../decorators/public/public.decorator.js';
+
+@Injectable()
+export class JwtAuthGuard extends AuthG</pre></td>
+        <td>Confianza ML: <strong>0.84</strong><br><br><span class="badge Crítica">Crítica</span><br><small>Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).</small></td>
+        <td>Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.</td>
+      </tr>
+      
+    </tbody>
+  </table>
+</body>
+</html>
