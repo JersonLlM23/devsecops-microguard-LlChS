@@ -1,0 +1,102 @@
+{
+  "tool": "MicroGuard CLI v1.0",
+  "status": "BLOCKED",
+  "repository": "ms-orders",
+  "commit": null,
+  "pull_request": null,
+  "branch_source": null,
+  "branch_target": null,
+  "project": "ms-orders",
+  "timestamp": "2026-12-15 07:23:35",
+  "standards_evaluated": [
+    "owasp2025",
+    "api2023"
+  ],
+  "non_evaluated_categories": {
+    "owasp2025": {
+      "A03:2025": "No evaluada (requiere análisis SCA de dependencias en tiempo de construcción)",
+      "A06:2025": "No evaluada (requiere revisión arquitectónica de diseño)",
+      "A08:2025": "No evaluada (requiere verificación de firmas/integridad CI/CD)",
+      "A09:2025": "No evaluada (requiere auditoría dinámica de telemetría y SIEM)"
+    },
+    "api2023": {
+      "API3:2023": "No evaluada en el alcance actual del dataset",
+      "API4:2023": "No evaluada (requiere pruebas dinámicas de rate-limiting y carga)",
+      "API6:2023": "No evaluada (requiere modelado semántico de flujos de negocio)",
+      "API9:2023": "No evaluada (requiere contraste dinámico contra especificación OpenAPI)",
+      "API10:2023": "No evaluada (requiere monitoreo de integraciones externas)"
+    }
+  },
+  "severity_summary": {
+    "Crítica": 3,
+    "Alta": 0,
+    "Media": 0,
+    "Baja": 0
+  },
+  "summary": {
+    "microservices_count": 1,
+    "microservices": [
+      "ms-orders"
+    ],
+    "files_analyzed": 28,
+    "potential_findings": 3,
+    "blocking_findings": 3,
+    "total_findings": 3,
+    "severity_summary": {
+      "Crítica": 3,
+      "Alta": 0,
+      "Media": 0,
+      "Baja": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "HALLAZGO-001",
+      "service": "ms-orders",
+      "file": "src/app.controller.ts",
+      "line": 8,
+      "problem": "Missing Authentication for Critical Function",
+      "evidence": "@Public()\n  @Get('health')\n  async health() {\n    try {\n      await this.dataSource.query('SELECT 1');\n    } catch {\n      throw new ServiceUnavailableException(\n        'Base de datos de pedidos no disponible',\n      );\n    }\n\n    return {\n      status: 'ok',\n      service: 'ord",
+      "owasp_2025": "A07:2025",
+      "owasp_api_2023": "API2:2023",
+      "cwe_id": "CWE-306",
+      "confidence": 0.82,
+      "severity": "Crítica",
+      "severity_justification": "Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).",
+      "remediation": "Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.",
+      "status": "Requiere verificación"
+    },
+    {
+      "id": "HALLAZGO-002",
+      "service": "ms-orders",
+      "file": "src/app.controller.ts",
+      "line": 9,
+      "problem": "Missing Authentication for Critical Function",
+      "evidence": "@Public()\n  @Get('health')\n  async health() {\n    try {\n      await this.dataSource.query('SELECT 1');\n    } catch {\n      throw new ServiceUnavailableException(\n        'Base de datos de pedidos no disponible',\n      );\n    }\n\n    return {\n      status: 'ok',\n      service: 'ord",
+      "owasp_2025": "A07:2025",
+      "owasp_api_2023": "API2:2023",
+      "cwe_id": "CWE-306",
+      "confidence": 0.82,
+      "severity": "Crítica",
+      "severity_justification": "Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).",
+      "remediation": "Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.",
+      "status": "Requiere verificación"
+    },
+    {
+      "id": "HALLAZGO-003",
+      "service": "ms-orders",
+      "file": "src/auth/guards/jwt-auth.guard.ts",
+      "line": 1,
+      "problem": "Missing Authentication for Critical Function",
+      "evidence": "import { ExecutionContext, Injectable } from '@nestjs/common';\n\nimport { Reflector } from '@nestjs/core';\nimport { AuthGuard } from '@nestjs/passport';\nimport { IS_PUBLIC_KEY } from '../decorators/public/public.decorator.js';\n\n@Injectable()\nexport class JwtAuthGuard extends AuthG",
+      "owasp_2025": "NONE",
+      "owasp_api_2023": "API2:2023",
+      "cwe_id": "CWE-306",
+      "confidence": 0.84,
+      "severity": "Crítica",
+      "severity_justification": "Severidad Crítica determinada por impacto técnico de CWE-306 (desacoplada de la confianza estadística).",
+      "remediation": "Proteger los endpoints que exponen o alteran información mediante middlewares de autenticación JWT/OAuth2 verificados.",
+      "status": "Requiere verificación"
+    }
+  ]
+}
