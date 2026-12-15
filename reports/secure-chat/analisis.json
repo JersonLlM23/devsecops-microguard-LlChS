@@ -1,7 +1,13 @@
 {
   "tool": "MicroGuard CLI v1.0",
+  "status": "BLOCKED",
+  "repository": "secure-chat-proyecto-DJF",
+  "commit": null,
+  "pull_request": null,
+  "branch_source": null,
+  "branch_target": null,
   "project": "secure-chat-proyecto-DJF",
-  "timestamp": "2026-11-30 20:28:32",
+  "timestamp": "2026-12-15 07:24:09",
   "standards_evaluated": [
     "owasp2025",
     "api2023"
@@ -21,6 +27,12 @@
       "API10:2023": "No evaluada (requiere monitoreo de integraciones externas)"
     }
   },
+  "severity_summary": {
+    "Crítica": 14,
+    "Alta": 0,
+    "Media": 1,
+    "Baja": 0
+  },
   "summary": {
     "microservices_count": 2,
     "microservices": [
@@ -28,7 +40,15 @@
       "ms-stego-nestjs"
     ],
     "files_analyzed": 93,
-    "potential_findings": 15
+    "potential_findings": 15,
+    "blocking_findings": 15,
+    "total_findings": 15,
+    "severity_summary": {
+      "Crítica": 14,
+      "Alta": 0,
+      "Media": 1,
+      "Baja": 0
+    }
   },
   "findings": [
     {
