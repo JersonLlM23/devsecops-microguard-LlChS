@@ -1,1 +1,7 @@
-tests/fixtures/SecureShop-JLlM/ms-users/src/app.service.ts
+changed_files.txt
+reports/defensa-completo/analisis.html
+reports/defensa-completo/analisis.json
+reports/defensa-incremental/analisis.html
+reports/defensa-incremental/analisis.json
+reports/defensa-secureshop/analisis.html
+reports/defensa-secureshop/analisis.json
